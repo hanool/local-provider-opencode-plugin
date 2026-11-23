@@ -1,10 +1,14 @@
 import { Model, Plugin, Provider } from "@opencode/plugin"
 
 const PROVIDER_ID = Provider.ID.make("strata")
-// The family base, not a quant-specific ID: since Strata #6621 the server rejects
-// catalog-shaped model IDs (qwen3.8-flash-next-*) that differ from the loaded model,
-// while the family base is accepted whatever quant it serves.
-const MODEL_ID = Model.ID.make("qwen3.8-flash-next")
+// Not a Strata catalog name (qwen3.8-flash-next-*, hy4-flash-*, ...): since Strata
+// #6621 the 0.2.20 server rejects catalog-shaped IDs that differ from the loaded
+// model, and the family-base allowance is main-only so far (b094018, unreleased).
+// A neutral name passes every version (old ones ignore the model field, new ones
+// pass non-catalog names) unless the server runs with --strict-model.
+// Once a release with b094018 is deployed, tag `family-base-id` (adc6f91) shows
+// how to go back to the catalog base name `qwen3.8-flash-next`.
+const MODEL_ID = Model.ID.make("q38fn")
 
 const MODELS: Model.Info[] = [
   {
@@ -15,7 +19,7 @@ const MODELS: Model.Info[] = [
       input: ["text", "image"],
       output: ["text"],
     },
-    // Reasoning controls as model variants (strata/qwen3.8-flash-next#low, #none, ...).
+    // Reasoning controls as model variants (strata/q38fn#low, #none, ...).
     variants: [
       { id: Model.VariantID.make("low"), settings: { reasoningEffort: "low" } },
       { id: Model.VariantID.make("medium"), settings: { reasoningEffort: "medium" } },
