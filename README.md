@@ -2,8 +2,8 @@
 
 OpenCode v2 plugin that registers my personal `strata` local LLM provider
 (OpenAI-compatible endpoint) and its model, so no device needs a `providers`
-block in `opencode.json(c)`. It also sets `strata/Q38FN_Q3_S` as the default
-model, so the `model` line is optional in each device's config.
+block in `opencode.json(c)`. It also sets `strata/qwen3.8-flash-next` as the
+default model, so the `model` line is optional in each device's config.
 
 ## Per-device setup (one time)
 
@@ -47,10 +47,31 @@ sessions — make config edits when no critical session is active.
 ## What it registers
 
 - Provider `strata` — `@opencode/ai/providers/openai-compatible`
-- Model `qwen3.8-flash-next-iq3_s` (display name `Q38FN_Q3_S`), 262144 context,
+- Model `qwen3.8-flash-next` (display name `q38fn`), 262144 context,
   tools + image input
-- Reasoning as variants: `strata/Q38FN_Q3_S#low` / `#medium` / `#high` / `#none`
-- Default model: `strata/Q38FN_Q3_S`
+- Reasoning as variants: `strata/qwen3.8-flash-next#low` / `#medium` / `#high` / `#none`
+- Default model: `strata/qwen3.8-flash-next`
+
+## Why the model ID is the family base
+
+Since [Strata #6621](https://github.com/Niko1221/Strata/issues/6621) the
+server refuses requests whose `model` field looks like a Strata catalog ID
+(`qwen3.8-flash-next-*`, `hy4-flash-*`, …) but is not the loaded model, with:
+
+```
+Error: The model '…' is not loaded; currently serving '…'
+```
+
+Earlier versions ignored the `model` field entirely, which is why a
+quant-specific ID used to work. The loaded model's family base
+(`qwen3.8-flash-next`, no quant suffix) is still accepted whatever quant is
+served — iq2_xs, iq4_xs, unsloth builds, on any device — so the plugin
+registers that instead of a quant-specific ID.
+
+Note: with the server started as `--strict-model`, even the family base is
+refused; then the model config needs the exact loaded name or an `aliases`
+entry on the server side (a per-device choice, not something the plugin can
+cover).
 
 ## After the plugin is verified
 
@@ -58,7 +79,7 @@ Remove from each device's global `opencode.json(c)`:
 
 - the `providers.strata` block (the plugin now provides it; keeping both
   registers the same provider twice)
-- optionally the `"model": "strata/Q38FN_Q3_S"` line (the plugin sets it;
+- optionally the `"model": "strata/qwen3.8-flash-next"` line (the plugin sets it;
   a local `model` entry still overrides it)
 
 `compaction` and other settings stay in config — the plugin does not set them.

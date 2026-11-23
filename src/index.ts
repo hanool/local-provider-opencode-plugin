@@ -1,18 +1,21 @@
 import { Model, Plugin, Provider } from "@opencode/plugin"
 
 const PROVIDER_ID = Provider.ID.make("strata")
-const MODEL_ID = Model.ID.make("qwen3.8-flash-next-iq3_s")
+// The family base, not a quant-specific ID: since Strata #6621 the server rejects
+// catalog-shaped model IDs (qwen3.8-flash-next-*) that differ from the loaded model,
+// while the family base is accepted whatever quant it serves.
+const MODEL_ID = Model.ID.make("qwen3.8-flash-next")
 
 const MODELS: Model.Info[] = [
   {
     ...Model.Info.default(PROVIDER_ID, MODEL_ID),
-    name: "Q38FN_Q3_S",
+    name: "q38fn",
     capabilities: {
       tools: true,
       input: ["text", "image"],
       output: ["text"],
     },
-    // Reasoning controls as model variants (strata/Q38FN_Q3_S#low, #none, ...).
+    // Reasoning controls as model variants (strata/qwen3.8-flash-next#low, #none, ...).
     variants: [
       { id: Model.VariantID.make("low"), settings: { reasoningEffort: "low" } },
       { id: Model.VariantID.make("medium"), settings: { reasoningEffort: "medium" } },
