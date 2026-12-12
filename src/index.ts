@@ -1,35 +1,34 @@
 import { Model, Plugin, Provider } from "@opencode/plugin"
+import {
+  INPUT_MODALITIES,
+  LIMITS,
+  MODEL_ID,
+  MODEL_NAME,
+  OPENCODE_VARIANTS,
+  PROVIDER_ID,
+} from "./strata.ts"
 
-const PROVIDER_ID = Provider.ID.make("strata")
-// Not a Strata catalog name (qwen3.8-flash-next-*, hy4-flash-*, ...): since Strata
-// #6621 the 0.2.20 server rejects catalog-shaped IDs that differ from the loaded
-// model, and the family-base allowance is main-only so far (b094018, unreleased).
-// A neutral name passes every version (old ones ignore the model field, new ones
-// pass non-catalog names) unless the server runs with --strict-model.
-// Once a release with b094018 is deployed, tag `family-base-id` (adc6f91) shows
-// how to go back to the catalog base name `qwen3.8-flash-next`.
-const MODEL_ID = Model.ID.make("q38fn")
+const PROVIDER = Provider.ID.make(PROVIDER_ID)
+const MODEL = Model.ID.make(MODEL_ID)
 
 const MODELS: Model.Info[] = [
   {
-    ...Model.Info.default(PROVIDER_ID, MODEL_ID),
-    name: "q38fn",
+    ...Model.Info.default(PROVIDER, MODEL),
+    name: MODEL_NAME,
     capabilities: {
       tools: true,
-      input: ["text", "image"],
+      input: [...INPUT_MODALITIES],
       output: ["text"],
     },
     // Reasoning controls as model variants (strata/q38fn#low, #none, ...).
-    variants: [
-      { id: Model.VariantID.make("low"), settings: { reasoningEffort: "low" } },
-      { id: Model.VariantID.make("medium"), settings: { reasoningEffort: "medium" } },
-      { id: Model.VariantID.make("high"), settings: { reasoningEffort: "high" } },
-      { id: Model.VariantID.make("none"), settings: { reasoningEffort: "none" } },
-    ],
+    variants: OPENCODE_VARIANTS.map((variant) => ({
+      id: Model.VariantID.make(variant),
+      settings: { reasoningEffort: variant },
+    })),
     limit: {
-      context: 262144,
-      input: 229376,
-      output: 32768,
+      context: LIMITS.context,
+      input: LIMITS.input,
+      output: LIMITS.output,
     },
   },
 ]
@@ -43,8 +42,8 @@ export default Plugin.define({
     await ctx.provider.transform((editor) => {
       editor.add({
         info: {
-          ...Provider.Info.empty(PROVIDER_ID),
-          name: "strata",
+          ...Provider.Info.empty(PROVIDER),
+          name: PROVIDER_ID,
           activation: "enabled",
           package: "@opencode/ai/providers/openai-compatible",
           settings: { baseURL, apiKey },
@@ -54,7 +53,7 @@ export default Plugin.define({
     })
 
     await ctx.model.transform((editor) => {
-      editor.default.set(PROVIDER_ID, MODEL_ID)
+      editor.default.set(PROVIDER, MODEL)
     })
   },
 })

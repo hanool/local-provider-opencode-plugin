@@ -5,6 +5,10 @@ OpenCode v2 plugin that registers my personal `strata` local LLM provider
 block in `opencode.json(c)`. It also sets `strata/q38fn` as the default
 model, so the `model` line is optional in each device's config.
 
+The same provider and model are exposed to the [pi coding
+agent](https://pi.dev/) through a generated `models.json` entry — see
+[Pi coding agent](#pi-coding-agent) below.
+
 ## Per-device setup (one time)
 
 Add this to the global config `~/.config/opencode/opencode.jsonc`
@@ -99,6 +103,42 @@ opencode plugin update    # pull the latest unpinned package/git plugins
 
 An unpinned git reference is checked for updates at server startup but never
 auto-applied; pin with `#<commit>` if reproducibility matters.
+
+## Pi coding agent
+
+Pi has no per-extension options and no plugin install for plain provider
+config, so instead of an extension this repo generates the `models.json`
+entry pi reads natively. Both adapters share their metadata in
+`src/strata.ts`.
+
+Generate and install (the generator is TypeScript; needs Node >= 23.6):
+
+```sh
+STRATA_BASE_URL=https://your-endpoint/v1 STRATA_API_KEY=... npm run pi:models -- --write
+```
+
+- `--write` merges the `strata` provider into `~/.pi/agent/models.json`
+  (or `$PI_CODING_AGENT_DIR/models.json` when set, or `--file <path>`),
+  creating the file if needed. An existing file is kept; only
+  `providers.strata` is replaced and other providers survive.
+- Without `--write` the full document is printed to stdout for manual
+  copying under an existing file's `providers`.
+- Without the env vars or flags the entry is written with empty
+  `baseUrl` / `apiKey` strings; fill them in the file before selecting
+  the model.
+- `--api-key-env` writes `$STRATA_API_KEY` (pi's env interpolation)
+  instead of the literal key.
+
+Then in pi: open `/model` — it reloads `models.json` on open, no restart —
+and pick `strata/q38fn`. `/thinking` maps pi's levels onto Strata's
+`reasoning_effort` values via the generated `thinkingLevelMap`.
+
+To make it the default model for new sessions, add to
+`~/.pi/agent/settings.json`:
+
+```json
+{ "defaultModel": "strata/q38fn" }
+```
 
 ## Local development
 

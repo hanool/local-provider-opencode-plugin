@@ -10,7 +10,8 @@
     "src"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pi:models": "node scripts/pi-models.ts"
   },
   "dependencies": {
     "@opencode/plugin": "latest"
