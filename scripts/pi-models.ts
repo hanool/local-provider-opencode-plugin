@@ -1,28 +1,23 @@
-// Generates the pi models.json entry for the strata provider.
+// Generates the pi models.json entries for the local providers.
 //
 // Usage:
 //   node scripts/pi-models.ts              print the models.json document
 //   node scripts/pi-models.ts --write      merge into the agent models.json
 //
-// Endpoint credentials come from --base-url / --api-key or the
-// STRATA_BASE_URL / STRATA_API_KEY environment variables. Missing values are
-// written as empty strings so they can be filled in the file afterwards.
+// Endpoint credentials come from --base-url / --api-key or each provider's own
+// environment variables (STRATA_BASE_URL / STRATA_API_KEY,
+// BASALT_BASE_URL / BASALT_API_KEY). --base-url / --api-key apply to every
+// provider, which suits a device that points both at one endpoint. Missing
+// values are written as empty strings so they can be filled in afterwards.
 //
 // --write targets $PI_CODING_AGENT_DIR/models.json when set, else
 // ~/.pi/agent/models.json, else the --file path. An existing file is kept and
-// only providers.strata is replaced; other providers and keys survive.
+// only these providers are replaced; other providers and keys survive.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import {
-  INPUT_MODALITIES,
-  LIMITS,
-  MODEL_ID,
-  MODEL_NAME,
-  PI_THINKING_LEVEL_MAP,
-  PROVIDER_ID,
-} from "../src/strata.ts"
+import { PROVIDERS, type ProviderSpec } from "../src/providers.ts"
 
 const SCHEMA = "https://pi.dev/schemas/models.schema.json"
 
@@ -39,31 +34,38 @@ function main() {
   }
 
   const file = flag("file")
-  const baseUrl = flag("base-url") ?? process.env.STRATA_BASE_URL ?? ""
-  const apiKey = apiKeyEnv
-    ? "$STRATA_API_KEY"
-    : (flag("api-key") ?? process.env.STRATA_API_KEY ?? "")
+  const sharedBaseUrl = flag("base-url")
+  const sharedApiKey = flag("api-key")
 
-  const provider = {
-    baseUrl,
-    api: "openai-completions",
-    apiKey,
-    models: [
-      {
-        id: MODEL_ID,
-        name: MODEL_NAME,
-        reasoning: true,
-        input: [...INPUT_MODALITIES],
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: LIMITS.context,
-        maxTokens: LIMITS.output,
-        thinkingLevelMap: { ...PI_THINKING_LEVEL_MAP },
-      },
-    ],
+  function providerOf(spec: ProviderSpec) {
+    const baseUrl = sharedBaseUrl ?? process.env[spec.baseUrlEnv] ?? ""
+    const apiKey = apiKeyEnv
+      ? `$${spec.apiKeyEnv}`
+      : (sharedApiKey ?? process.env[spec.apiKeyEnv] ?? "")
+
+    return {
+      baseUrl,
+      api: "openai-completions",
+      apiKey,
+      models: [
+        {
+          id: spec.modelId,
+          name: spec.modelName,
+          reasoning: true,
+          input: [...spec.input],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          contextWindow: spec.limits.context,
+          maxTokens: spec.limits.output,
+          thinkingLevelMap: { ...spec.thinkingLevelMap },
+        },
+      ],
+    }
   }
 
+  const providers = Object.fromEntries(PROVIDERS.map((spec) => [spec.id, providerOf(spec)]))
+
   if (!write) {
-    console.log(JSON.stringify({ $schema: SCHEMA, providers: { [PROVIDER_ID]: provider } }, null, 2))
+    console.log(JSON.stringify({ $schema: SCHEMA, providers }, null, 2))
     return
   }
 
@@ -80,21 +82,27 @@ function main() {
   }
 
   if (typeof doc.$schema !== "string") doc = { $schema: SCHEMA, ...doc }
-  const providers = (doc.providers ?? {}) as Record<string, unknown>
-  const existed = PROVIDER_ID in providers
-  providers[PROVIDER_ID] = provider
-  doc.providers = providers
+  const existing = (doc.providers ?? {}) as Record<string, unknown>
+  for (const spec of PROVIDERS) {
+    if (spec.id in existing) console.log(`Replaced providers.${spec.id}`)
+    else console.log(`Added providers.${spec.id}`)
+  }
+  doc.providers = { ...existing, ...providers }
 
   mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, JSON.stringify(doc, null, 2) + "\n")
 
-  const missing: string[] = []
-  if (!baseUrl) missing.push("baseUrl")
-  if (!apiKey) missing.push("apiKey")
-  console.log(
-    `${existed ? "Replaced" : "Added"} providers.${PROVIDER_ID} in ${target}` +
-      (missing.length ? ` — fill in the empty ${missing.join(" and ")} before selecting the model` : ""),
-  )
+  for (const spec of PROVIDERS) {
+    const { baseUrl, apiKey } = providers[spec.id] as { baseUrl: string; apiKey: string }
+    const missing: string[] = []
+    if (!baseUrl) missing.push("baseUrl")
+    if (!apiKey) missing.push("apiKey")
+    if (missing.length) {
+      console.log(
+        `providers.${spec.id}: fill in the empty ${missing.join(" and ")} before selecting ${spec.id}/${spec.modelId}`,
+      )
+    }
+  }
 }
 
 main()

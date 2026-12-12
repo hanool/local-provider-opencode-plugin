@@ -1,7 +1,7 @@
 {
   "name": "hanool-local-llm-plugin",
   "version": "0.1.0",
-  "description": "OpenCode v2 plugin that registers the personal strata local LLM provider",
+  "description": "OpenCode v2 plugin that registers the personal strata and basalt local LLM providers",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
