@@ -9,10 +9,10 @@ The same providers and models are exposed to the [pi coding
 agent](https://pi.dev/) through a generated `models.json` entry — see
 [Pi coding agent](#pi-coding-agent) below.
 
-| Provider | Server | Model id | Context |
-|---|---|---|---|
-| `strata` | [Strata](https://github.com/Niko1221/Strata) | `q38fn` | 262144 |
-| `basalt` | [Basalt](https://github.com/jesdga95/basalt), a Strata fork | `q4a3b` | 262144 |
+| Provider | Server                                                      | Model id | Context |
+| -------- | ----------------------------------------------------------- | -------- | ------- |
+| `strata` | [Strata](https://github.com/Niko1221/Strata)                | `q38fn`  | 262144  |
+| `basalt` | [Basalt](https://github.com/jesdga95/basalt), a Strata fork | `q4a3b`  | 262144  |
 
 Both take text and images and expose reasoning as variants. Adding another
 provider means appending a spec to `src/providers.ts`; neither adapter needs a
@@ -182,7 +182,7 @@ Test a checkout before pushing by pointing `"package"` at its path:
   "package": "file:///home/hy-imu/dev/hanool/local-llm-opencode-plugin",
   "options": {
     "strata": { "baseURL": "...", "apiKey": "..." },
-    "basalt": { "baseURL": "...", "apiKey": "..." }
-  }
+    "basalt": { "baseURL": "...", "apiKey": "..." },
+  },
 }
 ```

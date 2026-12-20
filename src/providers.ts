@@ -6,24 +6,24 @@
 // models. Add a provider by appending a spec here; neither adapter needs a
 // change.
 
-export type Modality = "text" | "image"
+export type Modality = "text" | "image";
 
 export interface ProviderSpec {
   /** The provider id: `strata`, `basalt`, ... — the name both agents show. */
-  id: string
+  id: string;
   /** The model id under that provider. Neutral, not a catalog name (see below). */
-  modelId: string
+  modelId: string;
   /** The display name in the model picker. */
-  modelName: string
-  limits: { context: number; input: number; output: number }
-  input: readonly Modality[]
+  modelName: string;
+  limits: { context: number; input: number; output: number };
+  input: readonly Modality[];
   /** pi /thinking levels -> the request's `reasoning_effort` values. */
-  thinkingLevelMap: Record<string, string>
+  thinkingLevelMap: Record<string, string>;
   /** OpenCode reasoning variants: `<provider>/<model>#<variant>`. */
-  openCodeVariants: readonly string[]
+  openCodeVariants: readonly string[];
   /** Environment variables the pi generator reads the endpoint from. */
-  baseUrlEnv: string
-  apiKeyEnv: string
+  baseUrlEnv: string;
+  apiKeyEnv: string;
 }
 
 // pi /thinking levels -> request values. Both servers read the snake_case
@@ -38,13 +38,13 @@ const THINKING_LEVEL_MAP = {
   high: "high",
   xhigh: "xhigh",
   max: "max",
-}
+};
 
 // Strata's Qwen3.8-Flash-Next pack and Basalt's Qwen4-35B-A3B pack both run at
 // the context the server was started with; these are the numbers the devices
 // run today. Basalt's pack has a native context of 1048576, so raising
 // `--max-context` on the server means raising `context`/`input` here too.
-const LIMITS = { context: 262144, input: 229376, output: 32768 }
+const LIMITS = { context: 262144, input: 229376, output: 32768 };
 
 export const STRATA: ProviderSpec = {
   id: "strata",
@@ -63,7 +63,7 @@ export const STRATA: ProviderSpec = {
   openCodeVariants: ["low", "medium", "high", "none"],
   baseUrlEnv: "STRATA_BASE_URL",
   apiKeyEnv: "STRATA_API_KEY",
-}
+};
 
 export const BASALT: ProviderSpec = {
   id: "basalt",
@@ -83,10 +83,10 @@ export const BASALT: ProviderSpec = {
   openCodeVariants: ["low", "medium", "high", "none"],
   baseUrlEnv: "BASALT_BASE_URL",
   apiKeyEnv: "BASALT_API_KEY",
-}
+};
 
-export const PROVIDERS: readonly ProviderSpec[] = [STRATA, BASALT]
+export const PROVIDERS: readonly ProviderSpec[] = [STRATA, BASALT];
 
 // Which provider sets the default model in OpenCode. pi's default is a
 // settings.json choice per device, not something this package sets.
-export const DEFAULT_PROVIDER_ID = STRATA.id
+export const DEFAULT_PROVIDER_ID = STRATA.id;
