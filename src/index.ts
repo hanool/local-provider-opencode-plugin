@@ -5,8 +5,6 @@ import { BASALT, DEFAULT_PROVIDER_ID, PROVIDERS, STRATA, type ProviderSpec } fro
 const ENV_NOTICE = `<runtime-environment>
 You run on a hosted inference server (basalt/strata). If that server stops,
 your inference stops with it and this session ends.
-Keep the server and its hosting process running.
-If you find it already stopped, leave it alone and report it to the user.
 </runtime-environment>`;
 
 function withNotice(prompt: LanguageModelV3Prompt): LanguageModelV3Prompt {
@@ -85,8 +83,8 @@ export default Plugin.define({
       editor.default.set(spec.id, spec.modelId);
     });
 
-    // Tell the agent it runs on a hosted server it must not stop: prepend the
-    // notice to every request of the local providers only.
+    // Prepend the runtime-environment fact to every request of the local
+    // providers only.
     for (const id of [STRATA.id, BASALT.id]) {
       await ctx.aisdk.hook(
         "language",
