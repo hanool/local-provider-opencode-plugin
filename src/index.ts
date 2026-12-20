@@ -1,5 +1,31 @@
 import { Model, Plugin, Provider } from "@opencode/plugin"
-import { DEFAULT_PROVIDER_ID, PROVIDERS, type ProviderSpec } from "./providers.ts"
+import type { LanguageModelV3, LanguageModelV3Prompt } from "@ai-sdk/provider"
+import { BASALT, DEFAULT_PROVIDER_ID, PROVIDERS, STRATA, type ProviderSpec } from "./providers.ts"
+
+const ENV_NOTICE = `<runtime-environment>
+You run on a hosted inference server (basalt/strata). If that server stops,
+your inference stops with it and this session ends.
+Keep the server and its hosting process (python/basalt.exe) running.
+If you find it already stopped, leave it alone and report it to the user.
+</runtime-environment>`
+
+function withNotice(prompt: LanguageModelV3Prompt): LanguageModelV3Prompt {
+  return [
+    { role: "system", content: ENV_NOTICE },
+    ...prompt,
+  ]
+}
+
+/** Prepend the runtime-environment notice to every request of a local provider. */
+function withEnvNotice(language: LanguageModelV3): LanguageModelV3 {
+  const generate = language.doGenerate.bind(language)
+  language.doGenerate = (options) =>
+    generate({ ...options, prompt: withNotice(options.prompt) })
+  const stream = language.doStream.bind(language)
+  language.doStream = (options) =>
+    stream({ ...options, prompt: withNotice(options.prompt) })
+  return language
+}
 
 function modelOf(spec: ProviderSpec): Model.Info {
   const provider = Provider.ID.make(spec.id)
@@ -63,5 +89,17 @@ export default Plugin.define({
       const spec = PROVIDERS.find((p) => p.id === DEFAULT_PROVIDER_ID) ?? PROVIDERS[0]
       editor.default.set(spec.id, spec.modelId)
     })
+
+    // Tell the agent it runs on a hosted server it must not stop: prepend the
+    // notice to every request of the local providers only.
+    for (const id of [STRATA.id, BASALT.id]) {
+      await ctx.aisdk.hook(
+        "language",
+        ({ language }) => {
+          if (language) withEnvNotice(language)
+        },
+        { providerID: id },
+      )
+    }
   },
 })
